@@ -1,377 +1,849 @@
 
-/* =========================================================
-   CHEMNOVA X — CINEMATIC WELCOME ENGINE
-   Scientific Particle System & Navigation
-   Designed & Developed by Sabarish P
-   ========================================================= */
-
 "use strict";
 
-/* ---------------- CONFIGURATION ---------------- */
+/* ============================================================
+   CHEMNOVA X — CINEMATIC WELCOME EXPERIENCE
+   Scientific Presentation & Interaction Engine
+   Designed & Developed by Sabarish P
+   ============================================================ */
 
-const CHEMNOVA_CONFIG = {
-    dashboardURL: "dashboard.html",
-    particleCount: 95,
-    particleSpeed: 0.35,
+
+/* -------------------- CONFIGURATION -------------------- */
+
+const CONFIG = {
+    platformURL: "https://ssabareesh925-code.github.io/chemnova-x/",
+
+    particleCount: 100,
     connectionDistance: 125,
-    transitionDuration: 1100
+    particleSpeed: 0.35,
+
+    audioVolume: 0.55,
+
+    animationFPS: 60,
+
+    enableParticles: true,
+    enableKeyboard: true,
+    enableFullscreen: true
 };
 
-/* ---------------- ELEMENTS ---------------- */
 
-const canvas = document.getElementById("particle-canvas");
+/* -------------------- DOM ELEMENTS -------------------- */
+
+const DOM = {
+    canvas: document.getElementById("universe"),
+
+    screens: [...document.querySelectorAll(".screen")],
+
+    progressSegments: [
+        ...document.querySelectorAll(".progress-segment")
+    ],
+
+    opening: document.getElementById("opening"),
+
+    startButton: document.getElementById("startExperience"),
+
+    nextButton: document.getElementById("nextBtn"),
+
+    backButton: document.getElementById("backBtn"),
+
+    enterButton: document.getElementById("enterPlatform"),
+
+    fullscreenButton: document.getElementById("fullscreenBtn"),
+
+    soundButton: document.getElementById("soundBtn"),
+
+    currentScreen: document.getElementById("screenCurrent"),
+
+    audio: document.getElementById("welcomeAudio")
+};
+
+
+/* -------------------- APPLICATION STATE -------------------- */
+
+const STATE = {
+    currentScreen: 0,
+
+    totalScreens: DOM.screens.length,
+
+    experienceStarted: false,
+
+    isMusicPlaying: false,
+
+    soundEnabled: true,
+
+    isFullscreen: false,
+
+    animationRunning: true,
+
+    particles: [],
+
+    canvasWidth: 0,
+
+    canvasHeight: 0
+};
+
+
+/* ============================================================
+   01. VALIDATION
+   ============================================================ */
+
+function validateElements() {
+
+    const required = [
+        DOM.canvas,
+        DOM.opening,
+        DOM.startButton,
+        DOM.nextButton,
+        DOM.backButton,
+        DOM.enterButton,
+        DOM.fullscreenButton,
+        DOM.soundButton,
+        DOM.currentScreen,
+        DOM.audio
+    ];
+
+    const missing = required.filter(element => !element);
+
+    if (missing.length > 0) {
+        console.error(
+            "ChemNova X: Required HTML elements are missing.",
+            missing
+        );
+
+        return false;
+    }
+
+    if (STATE.totalScreens === 0) {
+        console.error("ChemNova X: No presentation screens found.");
+        return false;
+    }
+
+    return true;
+}
+
+
+/* ============================================================
+   02. CINEMATIC SCREEN ENGINE
+   ============================================================ */
+
+function showScreen(index) {
+
+    if (
+        index < 0 ||
+        index >= STATE.totalScreens
+    ) {
+        return;
+    }
+
+    STATE.currentScreen = index;
+
+    DOM.screens.forEach((screen, i) => {
+
+        const active = i === index;
+
+        screen.classList.toggle("active", active);
+
+        screen.setAttribute(
+            "aria-hidden",
+            active ? "false" : "true"
+        );
+
+    });
+
+    DOM.progressSegments.forEach((segment, i) => {
+
+        segment.classList.toggle(
+            "active",
+            i <= index
+        );
+
+    });
+
+    DOM.currentScreen.textContent =
+        String(index + 1).padStart(2, "0");
+
+    DOM.backButton.disabled = index === 0;
+
+    DOM.nextButton.style.display =
+        index === STATE.totalScreens - 1
+            ? "none"
+            : "inline-block";
+
+    console.log(
+        `ChemNova X: Screen ${index + 1}/${STATE.totalScreens}`
+    );
+}
+
+
+function nextScreen() {
+
+    if (STATE.currentScreen < STATE.totalScreens - 1) {
+        showScreen(STATE.currentScreen + 1);
+    }
+
+}
+
+
+function previousScreen() {
+
+    if (STATE.currentScreen > 0) {
+        showScreen(STATE.currentScreen - 1);
+    }
+
+}
+
+
+function firstScreen() {
+    showScreen(0);
+}
+
+
+function lastScreen() {
+    showScreen(STATE.totalScreens - 1);
+}
+
+
+/* ============================================================
+   03. BACKGROUND MUSIC ENGINE
+   Two-minute BGM | Continuous Loop
+   ============================================================ */
+
+function configureAudio() {
+
+    const audio = DOM.audio;
+
+    if (!audio) return;
+
+    audio.loop = true;
+    audio.volume = CONFIG.audioVolume;
+    audio.preload = "auto";
+
+    audio.addEventListener("play", () => {
+
+        STATE.isMusicPlaying = true;
+
+        updateSoundButton();
+
+    });
+
+    audio.addEventListener("pause", () => {
+
+        STATE.isMusicPlaying = false;
+
+        updateSoundButton();
+
+    });
+
+    audio.addEventListener("error", () => {
+
+        STATE.isMusicPlaying = false;
+
+        console.warn(
+            "ChemNova X BGM could not load. Check assets/chemnova-bgm.mp3."
+        );
+
+        updateSoundButton();
+
+    });
+
+}
+
+
+async function startMusic() {
+
+    if (!STATE.soundEnabled) return;
+
+    try {
+
+        await DOM.audio.play();
+
+        STATE.isMusicPlaying = true;
+
+        updateSoundButton();
+
+        console.log("ChemNova X: Background music started.");
+
+    } catch (error) {
+
+        STATE.isMusicPlaying = false;
+
+        console.warn(
+            "Audio playback blocked or file unavailable:",
+            error
+        );
+
+        updateSoundButton();
+
+    }
+
+}
+
+
+function pauseMusic() {
+
+    DOM.audio.pause();
+
+    STATE.isMusicPlaying = false;
+
+    updateSoundButton();
+
+}
+
+
+function toggleSound() {
+
+    STATE.soundEnabled = !STATE.soundEnabled;
+
+    if (STATE.soundEnabled) {
+
+        startMusic();
+
+    } else {
+
+        pauseMusic();
+
+    }
+
+    updateSoundButton();
+
+}
+
+
+function updateSoundButton() {
+
+    if (!DOM.soundButton) return;
+
+    DOM.soundButton.textContent =
+        STATE.soundEnabled ? "♪" : "♪̸";
+
+    DOM.soundButton.setAttribute(
+        "aria-label",
+        STATE.soundEnabled ? "Mute music" : "Enable music"
+    );
+
+    DOM.soundButton.title =
+        STATE.soundEnabled ? "Mute music" : "Enable music";
+
+}
+
+
+/* ============================================================
+   04. EXPERIENCE INITIALISATION
+   ============================================================ */
+
+async function initialiseExperience() {
+
+    if (STATE.experienceStarted) return;
+
+    STATE.experienceStarted = true;
+
+    DOM.startButton.disabled = true;
+
+    DOM.startButton.textContent = "INITIALISING...";
+
+    /*
+       Start music after the user's button interaction.
+       The browser allows audio playback from this action.
+    */
+
+    startMusic();
+
+    /*
+       Reveal the presentation.
+    */
+
+    DOM.opening.classList.add("hidden");
+
+    showScreen(0);
+
+    document.body.classList.add("experience-active");
+
+    console.log("ChemNova X cinematic experience initialised.");
+
+}
+
+
+/* ============================================================
+   05. FULLSCREEN ENGINE
+   ============================================================ */
+
+async function toggleFullscreen() {
+
+    if (!CONFIG.enableFullscreen) return;
+
+    try {
+
+        if (!document.fullscreenElement) {
+
+            await document.documentElement.requestFullscreen();
+
+            STATE.isFullscreen = true;
+
+        } else {
+
+            await document.exitFullscreen();
+
+            STATE.isFullscreen = false;
+
+        }
+
+    } catch (error) {
+
+        console.warn(
+            "ChemNova X: Fullscreen is unavailable.",
+            error
+        );
+
+    }
+
+}
+
+
+function handleFullscreenChange() {
+
+    STATE.isFullscreen = Boolean(document.fullscreenElement);
+
+    DOM.fullscreenButton.textContent =
+        STATE.isFullscreen ? "⛶" : "⛶";
+
+}
+
+
+/* ============================================================
+   06. KEYBOARD NAVIGATION
+   ============================================================ */
+
+function handleKeyboard(event) {
+
+    if (!CONFIG.enableKeyboard) return;
+
+    if (!STATE.experienceStarted) return;
+
+    const target = event.target;
+
+    if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement
+    ) {
+        return;
+    }
+
+    switch (event.key) {
+
+        case "ArrowRight":
+        case "PageDown":
+
+            event.preventDefault();
+
+            nextScreen();
+
+            break;
+
+
+        case "ArrowLeft":
+        case "PageUp":
+
+            event.preventDefault();
+
+            previousScreen();
+
+            break;
+
+
+        case "Home":
+
+            event.preventDefault();
+
+            firstScreen();
+
+            break;
+
+
+        case "End":
+
+            event.preventDefault();
+
+            lastScreen();
+
+            break;
+
+
+        case "f":
+        case "F":
+
+            event.preventDefault();
+
+            toggleFullscreen();
+
+            break;
+
+
+        case "m":
+        case "M":
+
+            toggleSound();
+
+            break;
+
+    }
+
+}
+
+
+/* ============================================================
+   07. FINAL PLATFORM ENTRY
+   ============================================================ */
+
+function enterPlatform() {
+
+    if (!DOM.enterButton) return;
+
+    DOM.enterButton.disabled = true;
+
+    DOM.enterButton.innerHTML =
+        "OPENING CHEMNOVA X...";
+
+    DOM.enterButton.style.opacity = "0.7";
+
+    console.log("ChemNova X: Opening main learning platform.");
+
+    window.location.assign(CONFIG.platformURL);
+
+}
+
+
+/* ============================================================
+   08. MOLECULAR PARTICLE SYSTEM
+   ============================================================ */
+
+const canvas = DOM.canvas;
+
 const ctx = canvas ? canvas.getContext("2d") : null;
 
-const enterButton = document.getElementById("enter-btn");
-const enterBottom = document.getElementById("enter-bottom");
-const exploreButton = document.getElementById("explore-btn");
-const featureSection = document.getElementById("features");
 
-/* ---------------- PARTICLE SYSTEM ---------------- */
+function resizeCanvas() {
 
-let particles = [];
-let animationFrame = null;
-let canvasWidth = 0;
-let canvasHeight = 0;
-let animationRunning = true;
+    if (!canvas || !ctx) return;
 
-const random = (min, max) =>
-    Math.random() * (max - min) + min;
+    const ratio = Math.min(
+        window.devicePixelRatio || 1,
+        2
+    );
 
-class Particle {
-    constructor() {
-        this.reset(true);
+    STATE.canvasWidth = window.innerWidth;
+
+    STATE.canvasHeight = window.innerHeight;
+
+    canvas.width = STATE.canvasWidth * ratio;
+
+    canvas.height = STATE.canvasHeight * ratio;
+
+    canvas.style.width =
+        STATE.canvasWidth + "px";
+
+    canvas.style.height =
+        STATE.canvasHeight + "px";
+
+    ctx.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        0,
+        0
+    );
+
+    createParticles();
+
+}
+
+
+function createParticles() {
+
+    STATE.particles = [];
+
+    if (!CONFIG.enableParticles) return;
+
+    const amount = Math.min(
+        CONFIG.particleCount,
+        Math.floor(
+            (STATE.canvasWidth * STATE.canvasHeight) / 11000
+        )
+    );
+
+    for (let i = 0; i < amount; i++) {
+
+        STATE.particles.push({
+
+            x: Math.random() * STATE.canvasWidth,
+
+            y: Math.random() * STATE.canvasHeight,
+
+            vx: (Math.random() - 0.5) * CONFIG.particleSpeed,
+
+            vy: (Math.random() - 0.5) * CONFIG.particleSpeed,
+
+            radius: Math.random() * 1.6 + 0.5,
+
+            alpha: Math.random() * 0.5 + 0.3
+
+        });
+
     }
 
-    reset(initial = false) {
-        this.x = random(0, canvasWidth);
-        this.y = initial
-            ? random(0, canvasHeight)
-            : canvasHeight + random(5, 80);
+}
 
-        this.radius = random(0.7, 2.2);
 
-        this.speedX = random(-0.25, 0.25);
-        this.speedY = random(-0.45, -0.08);
+function updateParticles() {
 
-        this.opacity = random(0.2, 0.8);
+    STATE.particles.forEach(particle => {
 
-        this.color = Math.random() > 0.17
-            ? "57, 169, 255"
-            : "214, 180, 91";
-    }
+        particle.x += particle.vx;
 
-    update() {
-        this.x += this.speedX * CHEMNOVA_CONFIG.particleSpeed;
-        this.y += this.speedY * CHEMNOVA_CONFIG.particleSpeed;
+        particle.y += particle.vy;
 
         if (
-            this.y < -10 ||
-            this.x < -10 ||
-            this.x > canvasWidth + 10
+            particle.x < 0 ||
+            particle.x > STATE.canvasWidth
         ) {
-            this.reset();
+            particle.vx *= -1;
         }
-    }
 
-    draw() {
+        if (
+            particle.y < 0 ||
+            particle.y > STATE.canvasHeight
+        ) {
+            particle.vy *= -1;
+        }
+
+    });
+
+}
+
+
+function drawParticles() {
+
+    if (!ctx) return;
+
+    ctx.clearRect(
+        0,
+        0,
+        STATE.canvasWidth,
+        STATE.canvasHeight
+    );
+
+    const particles = STATE.particles;
+
+    for (let i = 0; i < particles.length; i++) {
+
+        const particle = particles[i];
+
+        /*
+           Draw molecular particle.
+        */
+
         ctx.beginPath();
 
         ctx.arc(
-            this.x,
-            this.y,
-            this.radius,
+            particle.x,
+            particle.y,
+            particle.radius,
             0,
             Math.PI * 2
         );
 
         ctx.fillStyle =
-            `rgba(${this.color}, ${this.opacity})`;
+            `rgba(100,232,255,${particle.alpha})`;
 
-        ctx.shadowBlur = 12;
-        ctx.shadowColor =
-            `rgba(${this.color}, 0.5)`;
+        ctx.shadowBlur = 9;
+
+        ctx.shadowColor = "rgba(54,169,255,.4)";
 
         ctx.fill();
 
         ctx.shadowBlur = 0;
-    }
-}
 
-/* ---------------- CANVAS INITIALIZATION ---------------- */
 
-function resizeCanvas() {
-    if (!canvas || !ctx) return;
+        /*
+           Connect nearby molecular particles.
+        */
 
-    const rect = canvas.parentElement.getBoundingClientRect();
-
-    const pixelRatio = Math.min(
-        window.devicePixelRatio || 1,
-        2
-    );
-
-    canvasWidth = rect.width;
-    canvasHeight = rect.height;
-
-    canvas.width = canvasWidth * pixelRatio;
-    canvas.height = canvasHeight * pixelRatio;
-
-    ctx.setTransform(
-        pixelRatio,
-        0,
-        0,
-        pixelRatio,
-        0,
-        0
-    );
-
-    particles = Array.from(
-        { length: CHEMNOVA_CONFIG.particleCount },
-        () => new Particle()
-    );
-}
-
-function drawConnections() {
-    for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
-            const a = particles[i];
-            const b = particles[j];
 
-            const dx = a.x - b.x;
-            const dy = a.y - b.y;
+            const other = particles[j];
+
+            const dx = particle.x - other.x;
+
+            const dy = particle.y - other.y;
 
             const distance = Math.sqrt(
                 dx * dx + dy * dy
             );
 
-            if (distance < CHEMNOVA_CONFIG.connectionDistance) {
+            if (distance < CONFIG.connectionDistance) {
+
                 const opacity =
-                    (1 - distance / CHEMNOVA_CONFIG.connectionDistance) * 0.14;
+                    (1 - distance / CONFIG.connectionDistance) * 0.18;
 
                 ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
+
+                ctx.moveTo(
+                    particle.x,
+                    particle.y
+                );
+
+                ctx.lineTo(
+                    other.x,
+                    other.y
+                );
 
                 ctx.strokeStyle =
-                    `rgba(67, 158, 255, ${opacity})`;
+                    `rgba(54,169,255,${opacity})`;
 
                 ctx.lineWidth = 0.7;
+
                 ctx.stroke();
+
             }
+
         }
+
     }
+
 }
 
-/* ---------------- ANIMATION LOOP ---------------- */
 
-function animateParticles() {
-    if (!ctx || !animationRunning) return;
+function animateUniverse() {
 
-    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    if (!STATE.animationRunning) return;
 
-    particles.forEach(particle => {
-        particle.update();
-        particle.draw();
-    });
+    updateParticles();
 
-    drawConnections();
+    drawParticles();
 
-    animationFrame = requestAnimationFrame(
-        animateParticles
-    );
+    requestAnimationFrame(animateUniverse);
+
 }
 
-function startParticles() {
-    if (!ctx || animationRunning) return;
 
-    animationRunning = true;
-    animateParticles();
-}
-
-function stopParticles() {
-    animationRunning = false;
-
-    if (animationFrame) {
-        cancelAnimationFrame(animationFrame);
-        animationFrame = null;
-    }
-}
-
-/* ---------------- EXPLORE EXPERIENCE ---------------- */
-
-if (exploreButton && featureSection) {
-    exploreButton.addEventListener("click", () => {
-        featureSection.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-    });
-}
-
-/* ---------------- CINEMATIC TRANSITION ---------------- */
-
-let navigationStarted = false;
-
-function enterChemNova() {
-    if (navigationStarted) return;
-
-    navigationStarted = true;
-
-    const transition = document.createElement("div");
-
-    transition.id = "chemnova-transition";
-
-    Object.assign(transition.style, {
-        position: "fixed",
-        inset: "0",
-        zIndex: "99999",
-        background: "#030812",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: "0",
-        transition: "opacity 0.8s ease",
-        pointerEvents: "none"
-    });
-
-    transition.innerHTML = `
-        <div style="
-            font-family:Orbitron,sans-serif;
-            font-size:clamp(27px,6vw,65px);
-            font-weight:900;
-            letter-spacing:5px;
-            color:#eaf5ff;
-            text-align:center;
-            text-shadow:0 0 30px rgba(57,169,255,.55);
-        ">
-            CHEM<span style="color:#39a9ff">NOVA</span>
-            <span style="color:#d6b45b">X</span>
-        </div>
-
-        <div style="
-            width:180px;
-            height:2px;
-            margin-top:28px;
-            background:linear-gradient(
-                90deg,
-                transparent,
-                #39a9ff,
-                #d6b45b,
-                transparent
-            );
-        "></div>
-
-        <div style="
-            margin-top:25px;
-            color:#9bbbdc;
-            font-family:Rajdhani,sans-serif;
-            font-size:13px;
-            letter-spacing:5px;
-        ">
-            INITIALIZING SCIENTIFIC EXPERIENCE
-        </div>
-    `;
-
-    document.body.appendChild(transition);
-
-    requestAnimationFrame(() => {
-        transition.style.opacity = "1";
-    });
-
-    setTimeout(() => {
-        window.location.assign(
-            CHEMNOVA_CONFIG.dashboardURL
-        );
-    }, CHEMNOVA_CONFIG.transitionDuration);
-}
-
-if (enterButton) {
-    enterButton.addEventListener("click", enterChemNova);
-}
-
-if (enterBottom) {
-    enterBottom.addEventListener("click", enterChemNova);
-}
-
-/* ---------------- FULLSCREEN SUPPORT ---------------- */
-
-async function toggleFullscreen() {
-    try {
-        if (!document.fullscreenElement) {
-            await document.documentElement.requestFullscreen();
-        } else {
-            await document.exitFullscreen();
-        }
-    } catch (error) {
-        console.warn(
-            "Fullscreen is unavailable:",
-            error
-        );
-    }
-}
-
-document.addEventListener("keydown", event => {
-    if (
-        event.key.toLowerCase() === "f" &&
-        !event.repeat &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !event.metaKey &&
-        !["INPUT", "TEXTAREA"].includes(
-            document.activeElement.tagName
-        )
-    ) {
-        toggleFullscreen();
-    }
-});
-
-/* ---------------- VISIBILITY OPTIMIZATION ---------------- */
+/* ============================================================
+   09. VISIBILITY AND PERFORMANCE
+   ============================================================ */
 
 document.addEventListener("visibilitychange", () => {
+
     if (document.hidden) {
-        stopParticles();
+
+        STATE.animationRunning = false;
+
+        /*
+           Keep BGM playing when the tab is hidden.
+           The presentation music remains continuous.
+        */
+
     } else {
-        startParticles();
+
+        if (!STATE.animationRunning) {
+
+            STATE.animationRunning = true;
+
+            requestAnimationFrame(animateUniverse);
+
+        }
+
     }
+
 });
 
-/* ---------------- INITIALIZATION ---------------- */
 
-function initializeChemNova() {
-    if (!canvas || !ctx) {
-        console.warn("ChemNova particle canvas unavailable.");
-        return;
-    }
+/* ============================================================
+   10. EVENT REGISTRATION
+   ============================================================ */
+
+function registerEvents() {
+
+    DOM.startButton.addEventListener(
+        "click",
+        initialiseExperience
+    );
+
+    DOM.nextButton.addEventListener(
+        "click",
+        nextScreen
+    );
+
+    DOM.backButton.addEventListener(
+        "click",
+        previousScreen
+    );
+
+    DOM.enterButton.addEventListener(
+        "click",
+        enterPlatform
+    );
+
+    DOM.soundButton.addEventListener(
+        "click",
+        toggleSound
+    );
+
+    DOM.fullscreenButton.addEventListener(
+        "click",
+        toggleFullscreen
+    );
+
+    document.addEventListener(
+        "keydown",
+        handleKeyboard
+    );
+
+    document.addEventListener(
+        "fullscreenchange",
+        handleFullscreenChange
+    );
+
+    window.addEventListener(
+        "resize",
+        resizeCanvas
+    );
+
+}
+
+
+/* ============================================================
+   11. APPLICATION STARTUP
+   ============================================================ */
+
+function bootChemNova() {
+
+    if (!validateElements()) return;
+
+    configureAudio();
+
+    registerEvents();
 
     resizeCanvas();
-    animateParticles();
 
-    if ("ResizeObserver" in window) {
-        const observer = new ResizeObserver(() => {
-            resizeCanvas();
-        });
+    showScreen(0);
 
-        observer.observe(canvas.parentElement);
-    } else {
-        window.addEventListener("resize", resizeCanvas);
-    }
+    animateUniverse();
 
     console.log(
         "%c CHEMNOVA X ",
-        "background:#07172c;color:#d6b45b;font-size:20px;font-weight:bold;padding:10px;"
+        "background:#061a2d;color:#64e8ff;font-size:20px;font-weight:bold;padding:10px;"
     );
 
     console.log(
-        "Scientific experience initialized successfully."
+        "Scientific cinematic experience ready."
     );
+
 }
 
-if (document.readyState === "loading") {
-    document.addEventListener(
-        "DOMContentLoaded",
-        initializeChemNova
-    );
-} else {
-    initializeChemNova();
-}
+
+/* START APPLICATION */
+
+document.addEventListener(
+    "DOMContentLoaded",
+    bootChemNova
+);
+
