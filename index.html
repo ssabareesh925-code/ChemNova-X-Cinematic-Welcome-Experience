@@ -2,168 +2,1326 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050914">
-    <title>CHEMNOVA X | The Future of Chemistry</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#030914">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>CHEMNOVA X | Scientific Experience</title>
 
-    <link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --bg: #030914;
+    --blue: #159cff;
+    --cyan: #64e8ff;
+    --gold: #e8c477;
+    --white: #f3f8ff;
+    --muted: #8da5bf;
+    --panel: rgba(8, 24, 43, .78);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--white);
+    font-family: Inter, sans-serif;
+}
+
+button {
+    font-family: inherit;
+}
+
+#universe {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.background-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 50% 45%, rgba(15, 102, 180, .19), transparent 55%),
+        radial-gradient(ellipse at 15% 15%, rgba(14, 55, 108, .2), transparent 40%),
+        linear-gradient(135deg, #030914, #07162a 55%, #030914);
+}
+
+.grid-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .18;
+    background-image:
+        linear-gradient(rgba(70, 155, 220, .13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(70, 155, 220, .13) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+.noise-lines {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: .12;
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(130, 190, 255, .12) 4px
+    );
+}
+
+.topbar {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 25px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.brand-icon {
+    width: 43px;
+    height: 43px;
+    border: 1px solid rgba(100, 232, 255, .6);
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    color: var(--cyan);
+    font-family: Orbitron, sans-serif;
+    font-weight: 900;
+    box-shadow: 0 0 25px rgba(21, 156, 255, .2);
+}
+
+.brand-text {
+    font-family: Orbitron, sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+.brand-text span {
+    color: var(--cyan);
+}
+
+.system-status {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    color: #9db4cb;
+    font-family: Rajdhani, sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    background: #57e8ad;
+    border-radius: 50%;
+    box-shadow: 0 0 12px #57e8ad;
+    animation: blink 1.8s infinite;
+}
+
+@keyframes blink {
+    50% { opacity: .35; }
+}
+
+/* MAIN SCREENS */
+
+.screen {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 115px 7% 100px;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(1.035);
+    transition:
+        opacity .85s ease,
+        transform .85s ease,
+        visibility .85s;
+}
+
+.screen.active {
+    visibility: visible;
+    opacity: 1;
+    transform: scale(1);
+}
+
+.content {
+    width: min(1100px, 100%);
+}
+
+.kicker {
+    color: var(--cyan);
+    font-family: Orbitron, sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+}
+
+.heading {
+    font-family: Orbitron, sans-serif;
+    font-weight: 900;
+    font-size: clamp(36px, 7vw, 86px);
+    line-height: 1.12;
+    letter-spacing: -2px;
+    text-shadow: 0 0 40px rgba(21, 156, 255, .2);
+}
+
+.heading .blue {
+    display: block;
+    color: var(--cyan);
+}
+
+.heading .gold {
+    color: var(--gold);
+}
+
+.description {
+    max-width: 760px;
+    margin: 24px auto 0;
+    color: #a8bbd0;
+    font-size: clamp(13px, 1.5vw, 17px);
+    line-height: 1.95;
+    font-weight: 300;
+}
+
+.separator {
+    width: 100px;
+    height: 2px;
+    margin: 28px auto;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--cyan), transparent);
+    box-shadow: 0 0 12px rgba(100, 232, 255, .25);
+}
+
+/* INTRO SCREEN */
+
+.logo-orbit {
+    position: relative;
+    width: 155px;
+    height: 155px;
+    margin: 0 auto 32px;
+    border: 1px solid rgba(100, 232, 255, .35);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow:
+        0 0 40px rgba(21, 156, 255, .12),
+        inset 0 0 35px rgba(21, 156, 255, .12);
+}
+
+.logo-orbit::before,
+.logo-orbit::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border: 1px solid rgba(232, 196, 119, .22);
+    border-radius: 50%;
+    transform: rotateX(65deg);
+    animation: orbit 8s linear infinite;
+}
+
+.logo-orbit::after {
+    inset: -23px;
+    border-color: rgba(100, 232, 255, .17);
+    animation-duration: 12s;
+    animation-direction: reverse;
+}
+
+@keyframes orbit {
+    to { transform: rotateX(65deg) rotateZ(360deg); }
+}
+
+.logo-letter {
+    font-family: Orbitron, sans-serif;
+    font-size: 46px;
+    font-weight: 900;
+    color: var(--cyan);
+    text-shadow: 0 0 25px rgba(100, 232, 255, .55);
+}
+
+.intro-note {
+    margin-top: 30px;
+    color: var(--gold);
+    font-family: Orbitron, sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+}
+
+/* PRINCIPAL WELCOME */
+
+.institution-label {
+    display: inline-block;
+    padding: 10px 18px;
+    margin-bottom: 28px;
+    border: 1px solid rgba(232, 196, 119, .35);
+    background: rgba(232, 196, 119, .06);
+    color: var(--gold);
+    font-family: Rajdhani, sans-serif;
+    font-size: 15px;
+    letter-spacing: 2px;
+}
+
+.principal-name {
+    margin-top: 30px;
+    color: var(--gold);
+    font-family: Rajdhani, sans-serif;
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.principal-role {
+    margin-top: 7px;
+    color: #a9bed3;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+/* SCIENCE GRAPHICS */
+
+.atom-display {
+    position: relative;
+    width: 160px;
+    height: 130px;
+    margin: 0 auto 25px;
+}
+
+.atom-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 15px;
+    height: 15px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 25px var(--gold);
+    transform: translate(-50%, -50%);
+}
+
+.atom-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 140px;
+    height: 55px;
+    border: 1px solid rgba(100, 232, 255, .65);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) rotate(35deg);
+    animation: atomSpin 7s linear infinite;
+}
+
+.atom-ring:nth-child(3) {
+    transform: translate(-50%, -50%) rotate(-35deg);
+    animation-direction: reverse;
+}
+
+.atom-ring:nth-child(4) {
+    transform: translate(-50%, -50%) rotate(90deg);
+    width: 125px;
+    height: 45px;
+}
+
+@keyframes atomSpin {
+    to { filter: hue-rotate(90deg); }
+}
+
+.unit-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 36px;
+}
+
+.unit-card {
+    padding: 22px 10px;
+    border: 1px solid rgba(100, 232, 255, .19);
+    border-radius: 12px;
+    background: linear-gradient(145deg, rgba(17, 44, 73, .8), rgba(5, 17, 32, .8));
+    backdrop-filter: blur(12px);
+    transition: .3s ease;
+}
+
+.unit-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--cyan);
+}
+
+.unit-card span {
+    display: block;
+    margin-bottom: 13px;
+    color: var(--gold);
+    font-family: Orbitron, sans-serif;
+    font-size: 10px;
+}
+
+.unit-card h3 {
+    color: #eaf5ff;
+    font-family: Rajdhani, sans-serif;
+    font-size: 19px;
+    line-height: 1.3;
+}
+
+/* FEATURES */
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 13px;
+    margin-top: 35px;
+}
+
+.feature {
+    min-height: 135px;
+    padding: 20px 13px;
+    border: 1px solid rgba(100, 232, 255, .17);
+    border-radius: 13px;
+    background: rgba(9, 26, 46, .72);
+    text-align: left;
+    transition: .3s ease;
+}
+
+.feature:hover {
+    border-color: rgba(100, 232, 255, .6);
+    transform: translateY(-5px);
+    background: rgba(18, 48, 75, .8);
+}
+
+.feature-icon {
+    color: var(--cyan);
+    font-size: 25px;
+}
+
+.feature h3 {
+    margin-top: 12px;
+    font-family: Rajdhani, sans-serif;
+    font-size: 19px;
+}
+
+.feature p {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* FINAL SCREEN */
+
+.final-mark {
+    color: var(--gold);
+    font-family: Orbitron, sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    margin-bottom: 30px;
+}
+
+.enter-platform {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 35px;
+    padding: 19px 32px;
+    border: 1px solid rgba(100, 232, 255, .8);
+    border-radius: 5px;
+    background: linear-gradient(110deg, var(--gold), var(--cyan));
+    color: #06111e;
+    font-family: Orbitron, sans-serif;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 0 0 35px rgba(21, 156, 255, .2);
+    transition: .3s ease;
+}
+
+.enter-platform:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 0 45px rgba(100, 232, 255, .4);
+}
+
+.credit {
+    margin-top: 30px;
+    color: #718ba4;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+}
+
+/* NAVIGATION */
+
+.navigation {
+    position: fixed;
+    z-index: 30;
+    bottom: 30px;
+    left: 5%;
+    right: 5%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nav-btn, .sound-btn, .full-btn {
+    padding: 13px 19px;
+    border: 1px solid rgba(100, 232, 255, .3);
+    border-radius: 5px;
+    background: rgba(7, 23, 41, .8);
+    color: var(--white);
+    font-family: Orbitron, sans-serif;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    transition: .25s;
+}
+
+.nav-btn:hover, .sound-btn:hover, .full-btn:hover {
+    border-color: var(--cyan);
+    color: var(--cyan);
+}
+
+.nav-btn:disabled {
+    opacity: .2;
+    cursor: not-allowed;
+}
+
+.nav-btn.primary {
+    background: var(--cyan);
+    color: #04111d;
+    border-color: var(--cyan);
+    font-weight: 900;
+}
+
+.full-btn, .sound-btn {
+    width: 43px;
+    height: 43px;
+    padding: 0;
+    font-size: 17px;
+}
+
+.page-progress {
+    position: fixed;
+    top: 105px;
+    left: 5%;
+    right: 5%;
+    z-index: 30;
+    display: flex;
+    gap: 6px;
+}
+
+.progress-segment {
+    height: 2px;
+    flex: 1;
+    background: rgba(100, 232, 255, .17);
+    transition: .4s;
+}
+
+.progress-segment.active {
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan);
+}
+
+.screen-number {
+    position: fixed;
+    top: 75px;
+    left: 5%;
+    z-index: 30;
+    color: #7993ad;
+    font-family: Orbitron, sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.screen-number strong {
+    color: var(--cyan);
+}
+
+/* OPENING OVERLAY */
+
+.opening {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+    background:
+        radial-gradient(circle at center, rgba(15, 90, 151, .2), transparent 50%),
+        #020711;
+    transition: opacity .9s ease, visibility .9s ease;
+}
+
+.opening.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.opening-content {
+    max-width: 650px;
+    text-align: center;
+}
+
+.opening-logo {
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 32px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--cyan);
+    border-radius: 50%;
+    color: var(--cyan);
+    font-family: Orbitron, sans-serif;
+    font-size: 35px;
+    font-weight: 900;
+    box-shadow: 0 0 45px rgba(21, 156, 255, .23);
+    animation: breathe 3s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    50% {
+        box-shadow: 0 0 75px rgba(21, 156, 255, .4);
+        transform: scale(1.04);
+    }
+}
+
+.opening h1 {
+    font-family: Orbitron, sans-serif;
+    font-size: clamp(28px, 6vw, 55px);
+    letter-spacing: 3px;
+}
+
+.opening h1 span {
+    color: var(--cyan);
+}
+
+.opening p {
+    margin: 20px auto 30px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.start-button {
+    padding: 17px 30px;
+    border: 1px solid var(--cyan);
+    border-radius: 5px;
+    background: linear-gradient(100deg, var(--gold), var(--cyan));
+    color: #04111d;
+    font-family: Orbitron, sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.start-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0 35px rgba(100, 232, 255, .3);
+}
+
+.opening-note {
+    margin-top: 19px;
+    color: #607a96;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+@media(max-width: 850px) {
+    .unit-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .feature-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .screen {
+        overflow-y: auto;
+        padding: 130px 6% 100px;
+    }
+}
+
+@media(max-width: 520px) {
+    .topbar {
+        padding: 17px 5%;
+    }
+
+    .brand-text {
+        font-size: 11px;
+        letter-spacing: 1px;
+    }
+
+    .system-status {
+        font-size: 9px;
+    }
+
+    .page-progress {
+        top: 95px;
+    }
+
+    .screen-number {
+        top: 69px;
+    }
+
+    .navigation {
+        bottom: 15px;
+    }
+
+    .nav-btn {
+        padding: 12px 11px;
+        font-size: 9px;
+    }
+
+    .feature-grid {
+        gap: 8px;
+    }
+
+    .feature {
+        min-height: 120px;
+        padding: 13px 10px;
+    }
+
+    .unit-card h3 {
+        font-size: 16px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+</style>
 </head>
 
 <body>
 
-    <div id="welcome-screen">
+<canvas id="universe"></canvas>
+<div class="background-glow"></div>
+<div class="grid-overlay"></div>
+<div class="noise-lines"></div>
 
-        <div class="ambient ambient-one"></div>
-        <div class="ambient ambient-two"></div>
-        <div class="ambient ambient-three"></div>
+<!-- AUDIO: PUT YOUR TWO-MINUTE SONG IN assets/ -->
+<audio id="welcomeAudio" loop preload="auto">
+    <source src="assets/chemnova-bgm.mp3" type="audio/mpeg">
+</audio>
 
-        <canvas id="particle-canvas"></canvas>
-
-        <div class="top-bar">
-            <div class="brand-mini">CYBER DEMONS <span>·</span> NIT</div>
-            <div class="edition">ENGINEERING CHEMISTRY <span>2026</span></div>
-        </div>
-
-        <main class="hero">
-
-            <div class="molecule-orbit">
-                <div class="orbit orbit-one"></div>
-                <div class="orbit orbit-two"></div>
-                <div class="orbit orbit-three"></div>
-
-                <div class="atom atom-center"></div>
-                <div class="atom atom-one"></div>
-                <div class="atom atom-two"></div>
-                <div class="atom atom-three"></div>
-                <div class="atom atom-four"></div>
-            </div>
-
-            <div class="hero-content">
-
-                <div class="intro-label">
-                    <span class="live-dot"></span>
-                    AN ADVANCED CHEMISTRY LEARNING EXPERIENCE
-                </div>
-
-                <h1 class="logo">
-                    CHEM<span>NOVA</span><b>X</b>
-                </h1>
-
-                <div class="logo-line"></div>
-
-                <p class="tagline">
-                    THE FUTURE OF CHEMISTRY LEARNING
-                </p>
-
-                <p class="description">
-                    Discover the science behind everything.
-                    Learn concepts, explore molecules, experiment
-                    with chemistry and transform knowledge into innovation.
-                </p>
-
-                <div class="hero-actions">
-                    <button id="enter-btn" class="enter-button">
-                        <span>ENTER CHEMNOVA X</span>
-                        <span class="arrow">↗</span>
-                    </button>
-
-                    <button id="explore-btn" class="explore-button">
-                        EXPLORE THE EXPERIENCE
-                    </button>
-                </div>
-
-                <div class="hero-footer">
-                    <span>LEARN</span>
-                    <i></i>
-                    <span>EXPLORE</span>
-                    <i></i>
-                    <span>EXPERIMENT</span>
-                    <i></i>
-                    <span>MASTER</span>
-                </div>
-
-            </div>
-        </main>
-
-        <section id="features" class="feature-section">
-
-            <div class="section-heading">
-                <span>DISCOVER THE ECOSYSTEM</span>
-                <h2>ONE PLATFORM. ENDLESS POSSIBILITIES.</h2>
-            </div>
-
-            <div class="feature-grid">
-
-                <article class="feature-card">
-                    <div class="feature-number">01</div>
-                    <div class="feature-symbol">⌬</div>
-                    <h3>NOVA ACADEMY</h3>
-                    <p>Build a strong foundation through structured engineering chemistry learning.</p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-number">02</div>
-                    <div class="feature-symbol">◈</div>
-                    <h3>LEARNING HUB</h3>
-                    <p>Explore comprehensive unit-wise concepts and academic resources.</p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-number">03</div>
-                    <div class="feature-symbol">✧</div>
-                    <h3>NOVA PRACTICE</h3>
-                    <p>Strengthen your knowledge through interactive practice.</p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-number">04</div>
-                    <div class="feature-symbol">⚗</div>
-                    <h3>CHEM LAB</h3>
-                    <p>Explore chemistry through a digital laboratory experience.</p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-number">05</div>
-                    <div class="feature-symbol">◎</div>
-                    <h3>MOLECULAR EXPLORER</h3>
-                    <p>Discover molecular structures and chemical interactions.</p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-number">06</div>
-                    <div class="feature-symbol">∑</div>
-                    <h3>SMART CALCULATORS</h3>
-                    <p>Simplify complex chemistry calculations with dedicated tools.</p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-number">07</div>
-                    <div class="feature-symbol">✦</div>
-                    <h3>ACHIEVEMENTS</h3>
-                    <p>Track learning progress and celebrate academic milestones.</p>
-                </article>
-
-            </div>
-
-            <button id="enter-bottom" class="enter-button bottom-enter">
-                ENTER THE PLATFORM ↗
-            </button>
-
-        </section>
-
-        <footer class="welcome-footer">
-            <div>CHEMNOVA X</div>
-            <p>DESIGNED & DEVELOPED BY SABARISH P · B.TECH IT</p>
-            <p>NEHRU INSTITUTE OF TECHNOLOGY · CYBER DEMONS</p>
-        </footer>
-
+<header class="topbar">
+    <div class="brand">
+        <div class="brand-icon">C</div>
+        <div class="brand-text">CHEM<span>NOVA</span> X</div>
     </div>
 
-    <script src="js/welcome.js"></script>
+    <div class="system-status">
+        <span class="status-dot"></span>
+        SCIENTIFIC SYSTEM ONLINE
+    </div>
+</header>
+
+<div class="screen-number">
+    EXPERIENCE <strong id="screenCurrent">01</strong> / 05
+</div>
+
+<div class="page-progress">
+    <div class="progress-segment active"></div>
+    <div class="progress-segment"></div>
+    <div class="progress-segment"></div>
+    <div class="progress-segment"></div>
+    <div class="progress-segment"></div>
+</div>
+
+
+<!-- SCREEN 1: OPENING -->
+<section class="screen active" data-screen="0">
+    <div class="content">
+
+        <div class="logo-orbit">
+            <div class="logo-letter">CX</div>
+        </div>
+
+        <div class="kicker">AN INTERACTIVE SCIENTIFIC EXPERIENCE</div>
+
+        <h1 class="heading">
+            CHEMNOVA
+            <span class="blue">X</span>
+        </h1>
+
+        <div class="separator"></div>
+
+        <p class="description">
+            Where the principles of chemistry meet the possibilities
+            of technology. A new dimension of academic exploration,
+            scientific discovery and interactive learning.
+        </p>
+
+        <div class="intro-note">
+            DISCOVER · EXPLORE · INNOVATE
+        </div>
+
+    </div>
+</section>
+
+
+<!-- SCREEN 2: INSTITUTIONAL WELCOME -->
+<section class="screen" data-screen="1">
+    <div class="content">
+
+        <div class="institution-label">
+            NEHRU INSTITUTE OF TECHNOLOGY
+        </div>
+
+        <div class="kicker">WITH GREAT RESPECT AND HONOUR</div>
+
+        <h2 class="heading">
+            A WARM
+            <span class="gold">WELCOME</span>
+        </h2>
+
+        <p class="description">
+            It is our privilege to present ChemNova X, an academic
+            initiative developed to make Engineering Chemistry
+            more engaging, accessible and interactive.
+        </p>
+
+        <div class="separator"></div>
+
+        <div class="principal-name">
+            Dr. M. Sivaraja
+        </div>
+
+        <div class="principal-role">
+            Principal · Nehru Institute of Technology
+        </div>
+
+        <p class="description" style="font-size:13px;margin-top:25px">
+            We respectfully extend our greetings to our respected
+            Principal, distinguished faculty members, academic mentors
+            and esteemed guests.
+        </p>
+
+    </div>
+</section>
+
+
+<!-- SCREEN 3: CHEMISTRY -->
+<section class="screen" data-screen="2">
+    <div class="content">
+
+        <div class="atom-display">
+            <div class="atom-core"></div>
+            <div class="atom-ring"></div>
+            <div class="atom-ring"></div>
+            <div class="atom-ring"></div>
+        </div>
+
+        <div class="kicker">THE SCIENCE BEHIND THE EXPERIENCE</div>
+
+        <h2 class="heading">
+            UNDERSTAND
+            <span class="blue">THE MOLECULAR WORLD.</span>
+        </h2>
+
+        <p class="description">
+            From the chemistry of water to the science of polymers,
+            from electrochemical reactions to corrosion prevention
+            and the science of fuels — explore the foundations of
+            Engineering Chemistry through one connected platform.
+        </p>
+
+        <div class="unit-grid">
+            <div class="unit-card">
+                <span>UNIT 01</span>
+                <h3>Water Technology</h3>
+            </div>
+
+            <div class="unit-card">
+                <span>UNIT 02</span>
+                <h3>Polymers</h3>
+            </div>
+
+            <div class="unit-card">
+                <span>UNIT 03</span>
+                <h3>Electrochemistry</h3>
+            </div>
+
+            <div class="unit-card">
+                <span>UNIT 04</span>
+                <h3>Corrosion & Control</h3>
+            </div>
+
+            <div class="unit-card">
+                <span>UNIT 05</span>
+                <h3>Fuels & Combustion</h3>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- SCREEN 4: ECOSYSTEM -->
+<section class="screen" data-screen="3">
+    <div class="content">
+
+        <div class="kicker">THE CHEMNOVA X ECOSYSTEM</div>
+
+        <h2 class="heading">
+            ONE ACADEMIC
+            <span class="blue">UNIVERSE.</span>
+        </h2>
+
+        <p class="description">
+            More than a conventional learning website.
+            A collection of connected tools and learning environments
+            designed to support every stage of the academic journey.
+        </p>
+
+        <div class="feature-grid">
+
+            <div class="feature">
+                <div class="feature-icon">◈</div>
+                <h3>Academy</h3>
+                <p>Your central learning gateway.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">⌘</div>
+                <h3>Learn</h3>
+                <p>Structured academic lessons.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">◎</div>
+                <h3>Practice</h3>
+                <p>Test and strengthen knowledge.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">⚗</div>
+                <h3>ChemLab</h3>
+                <p>Interactive chemistry exploration.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">⬡</div>
+                <h3>Molecular</h3>
+                <p>Explore molecular structures.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">∑</div>
+                <h3>Calculators</h3>
+                <p>Scientific calculation tools.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">◇</div>
+                <h3>Achievements</h3>
+                <p>Track learning progress.</p>
+            </div>
+
+            <div class="feature">
+                <div class="feature-icon">✦</div>
+                <h3>Team</h3>
+                <p>Meet the creators.</p>
+            </div>
+
+        </div>
+
+    </div>
+</section>
+
+
+<!-- SCREEN 5: FINAL TRANSMISSION -->
+<section class="screen" data-screen="4">
+    <div class="content">
+
+        <div class="final-mark">THE NEXT CHAPTER BEGINS HERE</div>
+
+        <div class="logo-orbit">
+            <div class="logo-letter">CX</div>
+        </div>
+
+        <div class="kicker">SYSTEM INITIALISATION COMPLETE</div>
+
+        <h2 class="heading">
+            WELCOME TO
+            <span class="blue">CHEMNOVA X.</span>
+        </h2>
+
+        <div class="separator"></div>
+
+        <p class="description">
+            Knowledge is the beginning. Exploration is the journey.
+            Innovation is the destination.
+        </p>
+
+        <button class="enter-platform" id="enterPlatform">
+            ENTER CHEMNOVA X <span>⟶</span>
+        </button>
+
+        <div class="credit">
+            DESIGNED & DEVELOPED BY SABARISH P · B.TECH IT
+            <br><br>
+            TEAM CYBER DEMONS
+        </div>
+
+    </div>
+</section>
+
+
+<!-- NAVIGATION -->
+<nav class="navigation">
+
+    <div class="nav-group">
+        <button class="full-btn" id="fullscreenBtn" title="Fullscreen">
+            ⛶
+        </button>
+
+        <button class="sound-btn" id="soundBtn" title="Mute or unmute">
+            ♪
+        </button>
+    </div>
+
+    <div class="nav-group">
+        <button class="nav-btn" id="backBtn" disabled>
+            ← BACK
+        </button>
+
+        <button class="nav-btn primary" id="nextBtn">
+            NEXT →
+        </button>
+    </div>
+
+</nav>
+
+
+<!-- FIRST INTERACTION -->
+<div class="opening" id="opening">
+    <div class="opening-content">
+
+        <div class="opening-logo">CX</div>
+
+        <div class="kicker">NEHRU INSTITUTE OF TECHNOLOGY</div>
+
+        <h1>CHEM<span>NOVA</span> X</h1>
+
+        <p>
+            An immersive journey through the world of Engineering Chemistry.
+            <br>
+            Prepare to experience science beyond the ordinary.
+        </p>
+
+        <button class="start-button" id="startExperience">
+            INITIALISE EXPERIENCE →
+        </button>
+
+        <div class="opening-note">
+            SOUND EXPERIENCE WILL BEGIN WITH YOUR INTERACTION
+        </div>
+
+    </div>
+</div>
+
+
+<script>
+"use strict";
+
+/* =====================================================
+   CHEMNOVA X — CINEMATIC EXPERIENCE ENGINE
+   ===================================================== */
+
+const CONFIG = {
+    platformURL: "https://ssabareesh925-code.github.io/chemnova-x/",
+    particleCount: 100,
+    connectionDistance: 125,
+    audioVolume: 0.55
+};
+
+const screens = [...document.querySelectorAll(".screen")];
+const segments = [...document.querySelectorAll(".progress-segment")];
+
+const opening = document.getElementById("opening");
+const startButton = document.getElementById("startExperience");
+const nextButton = document.getElementById("nextBtn");
+const backButton = document.getElementById("backBtn");
+const enterButton = document.getElementById("enterPlatform");
+const screenCurrent = document.getElementById("screenCurrent");
+
+const audio = document.getElementById("welcomeAudio");
+const soundButton = document.getElementById("soundBtn");
+
+let current = 0;
+let soundEnabled = true;
+let experienceStarted = false;
+
+
+/* SCREEN MANAGEMENT */
+
+function showScreen(index) {
+    if (index < 0 || index >= screens.length) return;
+
+    current = index;
+
+    screens.forEach((screen, i) => {
+        screen.classList.toggle("active", i === index);
+        screen.setAttribute("aria-hidden", i === index ? "false" : "true");
+    });
+
+    segments.forEach((segment, i) => {
+        segment.classList.toggle("active", i <= index);
+    });
+
+    screenCurrent.textContent = String(index + 1).padStart(2, "0");
+
+    backButton.disabled = index === 0;
+    nextButton.style.display =
+        index === screens.length - 1 ? "none" : "inline-block";
+}
+
+nextButton.addEventListener("click", () => {
+    showScreen(current + 1);
+});
+
+backButton.addEventListener("click", () => {
+    showScreen(current - 1);
+});
+
+
+/* AUDIO ENGINE — CONTINUOUS LOOP */
+
+async function startMusic() {
+    if (!soundEnabled) return;
+
+    audio.volume = CONFIG.audioVolume;
+    audio.loop = true;
+
+    try {
+        await audio.play();
+        soundButton.textContent = "♪";
+    } catch (error) {
+        console.warn("Audio playback could not start:", error);
+        soundButton.textContent = "♪";
+    }
+}
+
+startButton.addEventListener("click", async () => {
+
+    if (experienceStarted) return;
+
+    experienceStarted = true;
+
+    await startMusic();
+
+    opening.classList.add("hidden");
+
+    showScreen(0);
+});
+
+soundButton.addEventListener("click", async () => {
+
+    soundEnabled = !soundEnabled;
+
+    if (soundEnabled) {
+        await startMusic();
+    } else {
+        audio.pause();
+        soundButton.textContent = "♪̸";
+    }
+});
+
+
+/* KEYBOARD CONTROLS */
+
+document.addEventListener("keydown", event => {
+
+    if (!experienceStarted) return;
+
+    if (event.key === "ArrowRight") {
+        showScreen(current + 1);
+    }
+
+    if (event.key === "ArrowLeft") {
+        showScreen(current - 1);
+    }
+
+    if (event.key.toLowerCase() === "f") {
+        toggleFullscreen();
+    }
+
+    if (event.key === "Home") {
+        showScreen(0);
+    }
+
+    if (event.key === "End") {
+        showScreen(screens.length - 1);
+    }
+});
+
+
+/* FULLSCREEN */
+
+async function toggleFullscreen() {
+    try {
+        if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+        } else {
+            await document.exitFullscreen();
+        }
+    } catch (error) {
+        console.warn("Fullscreen unavailable:", error);
+    }
+}
+
+document.getElementById("fullscreenBtn")
+    .addEventListener("click", toggleFullscreen);
+
+
+/* FINAL PLATFORM ENTRY */
+
+enterButton.addEventListener("click", () => {
+
+    enterButton.disabled = true;
+    enterButton.innerHTML = "OPENING CHEMNOVA X...";
+
+    window.location.assign(CONFIG.platformURL);
+
+});
+
+
+/* =====================================================
+   PARTICLE AND MOLECULAR BACKGROUND ENGINE
+   ===================================================== */
+
+const canvas = document.getElementById("universe");
+const ctx = canvas.getContext("2d");
+
+let width = 0;
+let height = 0;
+let particles = [];
+
+function resizeCanvas() {
+
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = window.innerWidth;
+    height = window.innerHeight;
+
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    particles = [];
+
+    for (let i = 0; i < CONFIG.particleCount; i++) {
+        particles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - .5) * .35,
+            vy: (Math.random() - .5) * .35,
+            radius: Math.random() * 1.7 + .5
+        });
+    }
+}
+
+function animateUniverse() {
+
+    ctx.clearRect(0, 0, width, height);
+
+    particles.forEach((p, i) => {
+
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > width) p.vx *= -1;
+        if (p.y < 0 || p.y > height) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(100,232,255,.7)";
+        ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+
+            const q = particles[j];
+
+            const dx = p.x - q.x;
+            const dy = p.y - q.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < CONFIG.connectionDistance) {
+
+                const opacity = 1 - distance / CONFIG.connectionDistance;
+
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(q.x, q.y);
+
+                ctx.strokeStyle =
+                    `rgba(54,169,255,${opacity * .17})`;
+
+                ctx.lineWidth = .7;
+                ctx.stroke();
+            }
+        }
+    });
+
+    requestAnimationFrame(animateUniverse);
+}
+
+window.addEventListener("resize", resizeCanvas);
+
+resizeCanvas();
+animateUniverse();
+
+showScreen(0);
+
+</script>
+
 </body>
 </html>
