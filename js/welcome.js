@@ -1,849 +1,506 @@
 
 "use strict";
 
-/* ============================================================
+/* =========================================================
    CHEMNOVA X — CINEMATIC WELCOME EXPERIENCE
-   Scientific Presentation & Interaction Engine
+   Team Cyber Demons | Nehru Institute of Technology
    Designed & Developed by Sabarish P
-   ============================================================ */
-
-
-/* -------------------- CONFIGURATION -------------------- */
+   ========================================================= */
 
 const CONFIG = {
-    platformURL: "https://ssabareesh925-code.github.io/chemnova-x/",
-
-    particleCount: 100,
-    connectionDistance: 125,
-    particleSpeed: 0.35,
-
-    audioVolume: 0.55,
-
-    animationFPS: 60,
-
-    enableParticles: true,
-    enableKeyboard: true,
-    enableFullscreen: true
+  platformURL: "https://ssabareesh925-code.github.io/chemnova-x/",
+  audioVolume: 0.16,
+  particleCount: 75
 };
 
+const $ = (selector) => document.querySelector(selector);
 
-/* -------------------- DOM ELEMENTS -------------------- */
+const opening = $("#opening");
+const experience = $("#experience");
+const startButton = $("#startExperience");
+const nextButton = $("#nextBtn");
+const backButton = $("#backBtn");
+const enterButton = $("#enterPlatform");
+const soundButton = $("#soundBtn");
+const soundIcon = $("#soundIcon");
+const soundLabel = $("#soundLabel");
+const fullscreenButton = $("#fullscreenBtn");
+const screenCurrent = $("#screenCurrent");
+const screens = [...document.querySelectorAll(".screen")];
+const progressSegments = [...document.querySelectorAll(".progress-segment")];
 
-const DOM = {
-    canvas: document.getElementById("universe"),
+let currentScreen = 0;
+let audioContext = null;
+let masterGain = null;
+let audioEnabled = false;
+let audioNodes = [];
+let audioTimer = null;
+let particleAnimation = null;
 
-    screens: [...document.querySelectorAll(".screen")],
-
-    progressSegments: [
-        ...document.querySelectorAll(".progress-segment")
-    ],
-
-    opening: document.getElementById("opening"),
-
-    startButton: document.getElementById("startExperience"),
-
-    nextButton: document.getElementById("nextBtn"),
-
-    backButton: document.getElementById("backBtn"),
-
-    enterButton: document.getElementById("enterPlatform"),
-
-    fullscreenButton: document.getElementById("fullscreenBtn"),
-
-    soundButton: document.getElementById("soundBtn"),
-
-    currentScreen: document.getElementById("screenCurrent"),
-
-    audio: document.getElementById("welcomeAudio")
-};
-
-
-/* -------------------- APPLICATION STATE -------------------- */
-
-const STATE = {
-    currentScreen: 0,
-
-    totalScreens: DOM.screens.length,
-
-    experienceStarted: false,
-
-    isMusicPlaying: false,
-
-    soundEnabled: true,
-
-    isFullscreen: false,
-
-    animationRunning: true,
-
-    particles: [],
-
-    canvasWidth: 0,
-
-    canvasHeight: 0
-};
-
-
-/* ============================================================
-   01. VALIDATION
-   ============================================================ */
-
-function validateElements() {
-
-    const required = [
-        DOM.canvas,
-        DOM.opening,
-        DOM.startButton,
-        DOM.nextButton,
-        DOM.backButton,
-        DOM.enterButton,
-        DOM.fullscreenButton,
-        DOM.soundButton,
-        DOM.currentScreen,
-        DOM.audio
-    ];
-
-    const missing = required.filter(element => !element);
-
-    if (missing.length > 0) {
-        console.error(
-            "ChemNova X: Required HTML elements are missing.",
-            missing
-        );
-
-        return false;
-    }
-
-    if (STATE.totalScreens === 0) {
-        console.error("ChemNova X: No presentation screens found.");
-        return false;
-    }
-
-    return true;
-}
-
-
-/* ============================================================
-   02. CINEMATIC SCREEN ENGINE
-   ============================================================ */
+/* -------------------- NAVIGATION -------------------- */
 
 function showScreen(index) {
+  if (index < 0 || index >= screens.length) return;
 
-    if (
-        index < 0 ||
-        index >= STATE.totalScreens
-    ) {
-        return;
-    }
+  currentScreen = index;
 
-    STATE.currentScreen = index;
+  screens.forEach((screen, i) => {
+    screen.classList.toggle("active", i === index);
+  });
 
-    DOM.screens.forEach((screen, i) => {
+  progressSegments.forEach((segment, i) => {
+    segment.classList.toggle("active", i <= index);
+  });
 
-        const active = i === index;
+  screenCurrent.textContent = String(index + 1).padStart(2, "0");
 
-        screen.classList.toggle("active", active);
+  backButton.disabled = index === 0;
+  nextButton.disabled = index === screens.length - 1;
 
-        screen.setAttribute(
-            "aria-hidden",
-            active ? "false" : "true"
-        );
-
-    });
-
-    DOM.progressSegments.forEach((segment, i) => {
-
-        segment.classList.toggle(
-            "active",
-            i <= index
-        );
-
-    });
-
-    DOM.currentScreen.textContent =
-        String(index + 1).padStart(2, "0");
-
-    DOM.backButton.disabled = index === 0;
-
-    DOM.nextButton.style.display =
-        index === STATE.totalScreens - 1
-            ? "none"
-            : "inline-block";
-
-    console.log(
-        `ChemNova X: Screen ${index + 1}/${STATE.totalScreens}`
-    );
+  nextButton.innerHTML = index === screens.length - 2
+    ? 'FINISH <span>→</span>'
+    : 'NEXT <span>→</span>';
 }
 
+function startExperience() {
+  opening.classList.add("leaving");
+  experience.classList.remove("hidden");
+  showScreen(0);
+  startMusic();
+}
 
 function nextScreen() {
-
-    if (STATE.currentScreen < STATE.totalScreens - 1) {
-        showScreen(STATE.currentScreen + 1);
-    }
-
+  if (currentScreen < screens.length - 1) {
+    showScreen(currentScreen + 1);
+  }
 }
-
 
 function previousScreen() {
-
-    if (STATE.currentScreen > 0) {
-        showScreen(STATE.currentScreen - 1);
-    }
-
+  if (currentScreen > 0) {
+    showScreen(currentScreen - 1);
+  }
 }
 
+/* -------------------- SYNTHESIZED BGM -------------------- */
+/*
+   Generates an original electronic ambient soundtrack.
+   No external MP3 or audio service is needed.
+   Audio begins after the user's first interaction.
+*/
 
-function firstScreen() {
-    showScreen(0);
+function createAudioContext() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    soundLabel.textContent = "AUDIO UNSUPPORTED";
+    return false;
+  }
+
+  if (!audioContext) {
+    audioContext = new AudioContextClass();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.value = 0;
+
+    const compressor = audioContext.createDynamicsCompressor();
+    compressor.threshold.value = -24;
+    compressor.knee.value = 20;
+    compressor.ratio.value = 4;
+    compressor.attack.value = 0.02;
+    compressor.release.value = 0.3;
+
+    masterGain.connect(compressor);
+    compressor.connect(audioContext.destination);
+  }
+
+  return true;
 }
 
+function addOscillator({
+  frequency,
+  type = "sine",
+  volume = 0.03,
+  duration = 3,
+  delay = 0,
+  endFrequency = null
+}) {
+  if (!audioContext || !masterGain) return;
 
-function lastScreen() {
-    showScreen(STATE.totalScreens - 1);
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime + delay;
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, now);
+
+  if (endFrequency) {
+    oscillator.frequency.exponentialRampToValueAtTime(
+      Math.max(1, endFrequency),
+      now + duration
+    );
+  }
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  oscillator.connect(gain);
+  gain.connect(masterGain);
+
+  oscillator.start(now);
+  oscillator.stop(now + duration + 0.1);
+
+  audioNodes.push(oscillator);
 }
 
+function addNoiseSweep() {
+  if (!audioContext || !masterGain) return;
 
-/* ============================================================
-   03. BACKGROUND MUSIC ENGINE
-   Two-minute BGM | Continuous Loop
-   ============================================================ */
+  const length = audioContext.sampleRate * 2;
+  const buffer = audioContext.createBuffer(
+    1,
+    length,
+    audioContext.sampleRate
+  );
 
-function configureAudio() {
+  const data = buffer.getChannelData(0);
 
-    const audio = DOM.audio;
+  for (let i = 0; i < length; i++) {
+    data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+  }
 
-    if (!audio) return;
+  const source = audioContext.createBufferSource();
+  const filter = audioContext.createBiquadFilter();
+  const gain = audioContext.createGain();
 
-    audio.loop = true;
-    audio.volume = CONFIG.audioVolume;
-    audio.preload = "auto";
+  source.buffer = buffer;
+  filter.type = "lowpass";
+  filter.frequency.value = 1200;
 
-    audio.addEventListener("play", () => {
+  const now = audioContext.currentTime;
 
-        STATE.isMusicPlaying = true;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.025, now + 0.8);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 2);
 
-        updateSoundButton();
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
 
+  source.start();
+  source.stop(now + 2.1);
+
+  audioNodes.push(source);
+}
+
+function playMusicCycle() {
+  if (!audioContext || !audioEnabled) return;
+
+  const notes = [
+    110, 164.81, 220, 196,
+    130.81, 174.61, 220, 164.81
+  ];
+
+  const cycleLength = 16;
+
+  for (let i = 0; i < notes.length; i++) {
+    const delay = i * 2;
+
+    // Deep cinematic bass layer
+    addOscillator({
+      frequency: notes[i] / 2,
+      type: "sine",
+      volume: 0.065,
+      duration: 3.5,
+      delay
     });
 
-    audio.addEventListener("pause", () => {
-
-        STATE.isMusicPlaying = false;
-
-        updateSoundButton();
-
+    // Soft futuristic harmonic layer
+    addOscillator({
+      frequency: notes[i],
+      type: "triangle",
+      volume: 0.018,
+      duration: 3.1,
+      delay: delay + 0.15
     });
 
-    audio.addEventListener("error", () => {
-
-        STATE.isMusicPlaying = false;
-
-        console.warn(
-            "ChemNova X BGM could not load. Check assets/chemnova-bgm.mp3."
-        );
-
-        updateSoundButton();
-
+    // High atmospheric shimmer
+    addOscillator({
+      frequency: notes[i] * 2,
+      type: "sine",
+      volume: 0.006,
+      duration: 2.8,
+      delay: delay + 0.4
     });
+  }
 
+  // Subtle transition sweeps
+  addNoiseSweep();
+  setTimeout(() => {
+    if (audioEnabled) addNoiseSweep();
+  }, 8000);
+
+  audioTimer = setTimeout(() => {
+    if (audioEnabled) playMusicCycle();
+  }, cycleLength * 1000);
 }
-
 
 async function startMusic() {
+  if (audioEnabled) return;
 
-    if (!STATE.soundEnabled) return;
+  if (!createAudioContext()) return;
 
-    try {
+  try {
+    await audioContext.resume();
 
-        await DOM.audio.play();
+    audioEnabled = true;
 
-        STATE.isMusicPlaying = true;
-
-        updateSoundButton();
-
-        console.log("ChemNova X: Background music started.");
-
-    } catch (error) {
-
-        STATE.isMusicPlaying = false;
-
-        console.warn(
-            "Audio playback blocked or file unavailable:",
-            error
-        );
-
-        updateSoundButton();
-
-    }
-
-}
-
-
-function pauseMusic() {
-
-    DOM.audio.pause();
-
-    STATE.isMusicPlaying = false;
-
-    updateSoundButton();
-
-}
-
-
-function toggleSound() {
-
-    STATE.soundEnabled = !STATE.soundEnabled;
-
-    if (STATE.soundEnabled) {
-
-        startMusic();
-
-    } else {
-
-        pauseMusic();
-
-    }
-
-    updateSoundButton();
-
-}
-
-
-function updateSoundButton() {
-
-    if (!DOM.soundButton) return;
-
-    DOM.soundButton.textContent =
-        STATE.soundEnabled ? "♪" : "♪̸";
-
-    DOM.soundButton.setAttribute(
-        "aria-label",
-        STATE.soundEnabled ? "Mute music" : "Enable music"
+    masterGain.gain.cancelScheduledValues(audioContext.currentTime);
+    masterGain.gain.setTargetAtTime(
+      CONFIG.audioVolume,
+      audioContext.currentTime,
+      1.2
     );
 
-    DOM.soundButton.title =
-        STATE.soundEnabled ? "Mute music" : "Enable music";
+    soundIcon.textContent = "♫";
+    soundLabel.textContent = "SOUND ON";
 
+    playMusicCycle();
+  } catch (error) {
+    console.warn("Audio could not start:", error);
+    soundLabel.textContent = "SOUND ERROR";
+  }
 }
 
+function stopMusic() {
+  if (!audioContext || !masterGain) return;
 
-/* ============================================================
-   04. EXPERIENCE INITIALISATION
-   ============================================================ */
+  audioEnabled = false;
 
-async function initialiseExperience() {
+  if (audioTimer) {
+    clearTimeout(audioTimer);
+    audioTimer = null;
+  }
 
-    if (STATE.experienceStarted) return;
+  masterGain.gain.setTargetAtTime(
+    0,
+    audioContext.currentTime,
+    0.15
+  );
 
-    STATE.experienceStarted = true;
+  audioNodes.forEach((node) => {
+    try {
+      node.stop(audioContext.currentTime + 0.5);
+    } catch (_) {
+      // Node may already have stopped.
+    }
+  });
 
-    DOM.startButton.disabled = true;
+  audioNodes = [];
 
-    DOM.startButton.textContent = "INITIALISING...";
+  soundIcon.textContent = "♫";
+  soundLabel.textContent = "SOUND OFF";
+}
 
-    /*
-       Start music after the user's button interaction.
-       The browser allows audio playback from this action.
-    */
-
+function toggleMusic() {
+  if (audioEnabled) {
+    stopMusic();
+  } else {
     startMusic();
-
-    /*
-       Reveal the presentation.
-    */
-
-    DOM.opening.classList.add("hidden");
-
-    showScreen(0);
-
-    document.body.classList.add("experience-active");
-
-    console.log("ChemNova X cinematic experience initialised.");
-
+  }
 }
 
-
-/* ============================================================
-   05. FULLSCREEN ENGINE
-   ============================================================ */
+/* -------------------- FULLSCREEN -------------------- */
 
 async function toggleFullscreen() {
-
-    if (!CONFIG.enableFullscreen) return;
-
-    try {
-
-        if (!document.fullscreenElement) {
-
-            await document.documentElement.requestFullscreen();
-
-            STATE.isFullscreen = true;
-
-        } else {
-
-            await document.exitFullscreen();
-
-            STATE.isFullscreen = false;
-
-        }
-
-    } catch (error) {
-
-        console.warn(
-            "ChemNova X: Fullscreen is unavailable.",
-            error
-        );
-
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    } else {
+      await document.exitFullscreen();
     }
-
+  } catch (error) {
+    console.warn("Fullscreen is unavailable:", error);
+  }
 }
 
+/* -------------------- PARTICLE UNIVERSE -------------------- */
 
-function handleFullscreenChange() {
+function initializeUniverse() {
+  const canvas = $("#universe");
+  if (!canvas) return;
 
-    STATE.isFullscreen = Boolean(document.fullscreenElement);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
 
-    DOM.fullscreenButton.textContent =
-        STATE.isFullscreen ? "⛶" : "⛶";
+  let width = 0;
+  let height = 0;
+  let particles = [];
 
-}
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
 
+  function resize() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
 
-/* ============================================================
-   06. KEYBOARD NAVIGATION
-   ============================================================ */
+    width = window.innerWidth;
+    height = window.innerHeight;
 
-function handleKeyboard(event) {
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
 
-    if (!CONFIG.enableKeyboard) return;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-    if (!STATE.experienceStarted) return;
-
-    const target = event.target;
-
-    if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement
-    ) {
-        return;
-    }
-
-    switch (event.key) {
-
-        case "ArrowRight":
-        case "PageDown":
-
-            event.preventDefault();
-
-            nextScreen();
-
-            break;
-
-
-        case "ArrowLeft":
-        case "PageUp":
-
-            event.preventDefault();
-
-            previousScreen();
-
-            break;
-
-
-        case "Home":
-
-            event.preventDefault();
-
-            firstScreen();
-
-            break;
-
-
-        case "End":
-
-            event.preventDefault();
-
-            lastScreen();
-
-            break;
-
-
-        case "f":
-        case "F":
-
-            event.preventDefault();
-
-            toggleFullscreen();
-
-            break;
-
-
-        case "m":
-        case "M":
-
-            toggleSound();
-
-            break;
-
-    }
-
-}
-
-
-/* ============================================================
-   07. FINAL PLATFORM ENTRY
-   ============================================================ */
-
-function enterPlatform() {
-
-    if (!DOM.enterButton) return;
-
-    DOM.enterButton.disabled = true;
-
-    DOM.enterButton.innerHTML =
-        "OPENING CHEMNOVA X...";
-
-    DOM.enterButton.style.opacity = "0.7";
-
-    console.log("ChemNova X: Opening main learning platform.");
-
-    window.location.assign(CONFIG.platformURL);
-
-}
-
-
-/* ============================================================
-   08. MOLECULAR PARTICLE SYSTEM
-   ============================================================ */
-
-const canvas = DOM.canvas;
-
-const ctx = canvas ? canvas.getContext("2d") : null;
-
-
-function resizeCanvas() {
-
-    if (!canvas || !ctx) return;
-
-    const ratio = Math.min(
-        window.devicePixelRatio || 1,
-        2
+    particles = Array.from(
+      { length: CONFIG.particleCount },
+      () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: (Math.random() - 0.5) * 0.28,
+        radius: Math.random() * 1.7 + 0.4,
+        alpha: Math.random() * 0.5 + 0.15
+      })
     );
+  }
 
-    STATE.canvasWidth = window.innerWidth;
-
-    STATE.canvasHeight = window.innerHeight;
-
-    canvas.width = STATE.canvasWidth * ratio;
-
-    canvas.height = STATE.canvasHeight * ratio;
-
-    canvas.style.width =
-        STATE.canvasWidth + "px";
-
-    canvas.style.height =
-        STATE.canvasHeight + "px";
-
-    ctx.setTransform(
-        ratio,
-        0,
-        0,
-        ratio,
-        0,
-        0
-    );
-
-    createParticles();
-
-}
-
-
-function createParticles() {
-
-    STATE.particles = [];
-
-    if (!CONFIG.enableParticles) return;
-
-    const amount = Math.min(
-        CONFIG.particleCount,
-        Math.floor(
-            (STATE.canvasWidth * STATE.canvasHeight) / 11000
-        )
-    );
-
-    for (let i = 0; i < amount; i++) {
-
-        STATE.particles.push({
-
-            x: Math.random() * STATE.canvasWidth,
-
-            y: Math.random() * STATE.canvasHeight,
-
-            vx: (Math.random() - 0.5) * CONFIG.particleSpeed,
-
-            vy: (Math.random() - 0.5) * CONFIG.particleSpeed,
-
-            radius: Math.random() * 1.6 + 0.5,
-
-            alpha: Math.random() * 0.5 + 0.3
-
-        });
-
-    }
-
-}
-
-
-function updateParticles() {
-
-    STATE.particles.forEach(particle => {
-
-        particle.x += particle.vx;
-
-        particle.y += particle.vy;
-
-        if (
-            particle.x < 0 ||
-            particle.x > STATE.canvasWidth
-        ) {
-            particle.vx *= -1;
-        }
-
-        if (
-            particle.y < 0 ||
-            particle.y > STATE.canvasHeight
-        ) {
-            particle.vy *= -1;
-        }
-
-    });
-
-}
-
-
-function drawParticles() {
-
-    if (!ctx) return;
-
-    ctx.clearRect(
-        0,
-        0,
-        STATE.canvasWidth,
-        STATE.canvasHeight
-    );
-
-    const particles = STATE.particles;
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
 
     for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
 
-        const particle = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
 
-        /*
-           Draw molecular particle.
-        */
+      if (p.x < 0 || p.x > width) p.vx *= -1;
+      if (p.y < 0 || p.y > height) p.vy *= -1;
 
-        ctx.beginPath();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(93, 225, 241, ${p.alpha})`;
+      ctx.fill();
 
-        ctx.arc(
-            particle.x,
-            particle.y,
-            particle.radius,
-            0,
-            Math.PI * 2
-        );
+      for (let j = i + 1; j < particles.length; j++) {
+        const q = particles[j];
+        const dx = p.x - q.x;
+        const dy = p.y - q.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
 
-        ctx.fillStyle =
-            `rgba(100,232,255,${particle.alpha})`;
-
-        ctx.shadowBlur = 9;
-
-        ctx.shadowColor = "rgba(54,169,255,.4)";
-
-        ctx.fill();
-
-        ctx.shadowBlur = 0;
-
-
-        /*
-           Connect nearby molecular particles.
-        */
-
-        for (let j = i + 1; j < particles.length; j++) {
-
-            const other = particles[j];
-
-            const dx = particle.x - other.x;
-
-            const dy = particle.y - other.y;
-
-            const distance = Math.sqrt(
-                dx * dx + dy * dy
-            );
-
-            if (distance < CONFIG.connectionDistance) {
-
-                const opacity =
-                    (1 - distance / CONFIG.connectionDistance) * 0.18;
-
-                ctx.beginPath();
-
-                ctx.moveTo(
-                    particle.x,
-                    particle.y
-                );
-
-                ctx.lineTo(
-                    other.x,
-                    other.y
-                );
-
-                ctx.strokeStyle =
-                    `rgba(54,169,255,${opacity})`;
-
-                ctx.lineWidth = 0.7;
-
-                ctx.stroke();
-
-            }
-
+        if (distance < 115) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle =
+            `rgba(69, 190, 220, ${(1 - distance / 115) * 0.12})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
         }
-
+      }
     }
 
-}
+    if (!reducedMotion) {
+      particleAnimation = requestAnimationFrame(draw);
+    }
+  }
 
+  resize();
+  draw();
 
-function animateUniverse() {
+  window.addEventListener("resize", resize);
 
-    if (!STATE.animationRunning) return;
-
-    updateParticles();
-
-    drawParticles();
-
-    requestAnimationFrame(animateUniverse);
-
-}
-
-
-/* ============================================================
-   09. VISIBILITY AND PERFORMANCE
-   ============================================================ */
-
-document.addEventListener("visibilitychange", () => {
-
+  document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-
-        STATE.animationRunning = false;
-
-        /*
-           Keep BGM playing when the tab is hidden.
-           The presentation music remains continuous.
-        */
-
-    } else {
-
-        if (!STATE.animationRunning) {
-
-            STATE.animationRunning = true;
-
-            requestAnimationFrame(animateUniverse);
-
-        }
-
+      if (particleAnimation) cancelAnimationFrame(particleAnimation);
+    } else if (!reducedMotion) {
+      draw();
     }
-
-});
-
-
-/* ============================================================
-   10. EVENT REGISTRATION
-   ============================================================ */
-
-function registerEvents() {
-
-    DOM.startButton.addEventListener(
-        "click",
-        initialiseExperience
-    );
-
-    DOM.nextButton.addEventListener(
-        "click",
-        nextScreen
-    );
-
-    DOM.backButton.addEventListener(
-        "click",
-        previousScreen
-    );
-
-    DOM.enterButton.addEventListener(
-        "click",
-        enterPlatform
-    );
-
-    DOM.soundButton.addEventListener(
-        "click",
-        toggleSound
-    );
-
-    DOM.fullscreenButton.addEventListener(
-        "click",
-        toggleFullscreen
-    );
-
-    document.addEventListener(
-        "keydown",
-        handleKeyboard
-    );
-
-    document.addEventListener(
-        "fullscreenchange",
-        handleFullscreenChange
-    );
-
-    window.addEventListener(
-        "resize",
-        resizeCanvas
-    );
-
+  });
 }
 
+/* -------------------- PLATFORM ENTRY -------------------- */
 
-/* ============================================================
-   11. APPLICATION STARTUP
-   ============================================================ */
+function enterPlatform() {
+  window.location.href = CONFIG.platformURL;
+}
 
-function bootChemNova() {
+/* -------------------- KEYBOARD CONTROLS -------------------- */
 
-    if (!validateElements()) return;
+function keyboardControls(event) {
+  if (!opening.classList.contains("leaving")) {
+    if (event.key === "Enter" && !event.repeat) {
+      startExperience();
+    }
+    return;
+  }
 
-    configureAudio();
+  if (event.key === "ArrowRight" || event.key === "PageDown") {
+    nextScreen();
+  }
 
-    registerEvents();
+  if (event.key === "ArrowLeft" || event.key === "PageUp") {
+    previousScreen();
+  }
 
-    resizeCanvas();
-
+  if (event.key === "Home") {
     showScreen(0);
+  }
 
-    animateUniverse();
+  if (event.key === "End") {
+    showScreen(screens.length - 1);
+  }
 
-    console.log(
-        "%c CHEMNOVA X ",
-        "background:#061a2d;color:#64e8ff;font-size:20px;font-weight:bold;padding:10px;"
-    );
+  if (event.key.toLowerCase() === "f") {
+    toggleFullscreen();
+  }
 
-    console.log(
-        "Scientific cinematic experience ready."
-    );
-
+  if (event.key.toLowerCase() === "m") {
+    toggleMusic();
+  }
 }
 
+/* -------------------- INITIALIZATION -------------------- */
 
-/* START APPLICATION */
+function initializeExperience() {
+  if (
+    !opening ||
+    !experience ||
+    !startButton ||
+    !nextButton ||
+    !backButton ||
+    !enterButton ||
+    screens.length !== 5
+  ) {
+    console.error("ChemNova X: Required presentation elements are missing.");
+    return;
+  }
 
-document.addEventListener(
-    "DOMContentLoaded",
-    bootChemNova
-);
+  showScreen(0);
+  initializeUniverse();
 
+  startButton.addEventListener("click", startExperience);
+  nextButton.addEventListener("click", nextScreen);
+  backButton.addEventListener("click", previousScreen);
+  enterButton.addEventListener("click", enterPlatform);
+
+  soundButton.addEventListener("click", toggleMusic);
+  fullscreenButton.addEventListener("click", toggleFullscreen);
+
+  document.addEventListener("keydown", keyboardControls);
+
+  document.addEventListener("fullscreenchange", () => {
+    fullscreenButton.textContent =
+      document.fullscreenElement ? "⛶" : "⛶";
+  });
+
+  console.log("ChemNova X Welcome Experience initialized successfully.");
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeExperience);
+} else {
+  initializeExperience();
+}
